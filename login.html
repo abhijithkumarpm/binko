@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Coding Partner Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        .login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2rem;
+            background: linear-gradient(to right, var(--text-main), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            color: var(--text-muted); font-size: 0.9rem;
+        }
+        .form-control {
+            width: 100%; padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.2); border: 1px solid var(--glass-border);
+            border-radius: 8px; color: var(--text-main); font-family: 'Outfit', sans-serif;
+            outline: none; transition: border-color 0.3s;
+        }
+        .form-control:focus { border-color: var(--primary); }
+        .btn-block { width: 100%; margin-top: 10px; }
+
+        /* Error Animation & Styles */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+            20%, 40%, 60%, 80% { transform: translateX(8px); }
+        }
+        .shake-error {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            border-color: var(--accent) !important;
+        }
+        .error-text {
+            color: var(--accent);
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-shape bg-shape-1"></div>
+    <div class="bg-shape bg-shape-2"></div>
+
+    <div class="login-container">
+        <div class="login-card fade-in-up">
+            <h2>Binko login</h2>
+            <div id="error-message" class="error-text"></div>
+            <form action="authenticate.php" method="POST" novalidate autocomplete="off">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" class="form-control" required autocomplete="off" autocapitalize="off" autocorrect="off">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" required autocomplete="off" autocapitalize="off" autocorrect="off">
+                </div>
+                <button type="submit" class="btn btn-primary glow-effect btn-block">Authenticate</button>
+                <div style="margin-top: 20px; text-align: center; display: grid; gap: 10px;">
+                    <a href="forgot_password.html" style="color: var(--text-muted); text-decoration: none; font-size: 0.95rem;">Forgot username or password?</a>
+                    <a href="signup.html" style="color: var(--text-muted); text-decoration: none; font-size: 0.95rem;">Create a new account</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.querySelector('form');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const errorMessage = document.getElementById('error-message');
+            const loginCard = document.querySelector('.login-card');
+
+            // Clear any browser autofill/cached values
+            usernameInput.value = '';
+            passwordInput.value = '';
+            
+            // Prevent browser autofill by adding random attributes
+            usernameInput.setAttribute('readonly', 'readonly');
+            passwordInput.setAttribute('readonly', 'readonly');
+            setTimeout(() => {
+                usernameInput.removeAttribute('readonly');
+                passwordInput.removeAttribute('readonly');
+            }, 100);
+
+            // Check URL parameters for server-side errors (Wrong password/username)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('error') === 'invalid') {
+                showError('Invalid username or password.');
+                loginCard.classList.add('shake-error');
+            }
+
+            form.addEventListener('submit', (e) => {
+                let hasError = false;
+                
+                // Reset states
+                usernameInput.classList.remove('shake-error');
+                passwordInput.classList.remove('shake-error');
+                loginCard.classList.remove('shake-error');
+                errorMessage.style.display = 'none';
+
+                // Force DOM reflow to restart animation on multiple consecutive clicks
+                void loginCard.offsetWidth; 
+
+                // Check empty fields
+                if (usernameInput.value.trim() === '') {
+                    usernameInput.classList.add('shake-error');
+                    hasError = true;
+                }
+                if (passwordInput.value.trim() === '') {
+                    passwordInput.classList.add('shake-error');
+                    hasError = true;
+                }
+
+                if (hasError) {
+                    e.preventDefault();
+                    showError('Please fill in all required fields.');
+                }
+            });
+
+            function showError(msg) {
+                errorMessage.textContent = msg;
+                errorMessage.style.display = 'block';
+                
+                // Remove shake class after animation completes to allow re-triggering
+                setTimeout(() => {
+                    loginCard.classList.remove('shake-error');
+                    usernameInput.classList.remove('shake-error');
+                    passwordInput.classList.remove('shake-error');
+                }, 500);
+            }
+        });
+    </script>
+</body>
+</html>

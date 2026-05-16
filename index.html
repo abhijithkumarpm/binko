@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coding Partner Studio | Next-Gen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Animated Background Elements -->
+    <div class="bg-shape bg-shape-1"></div>
+    <div class="bg-shape bg-shape-2"></div>
+    <div class="bg-shape bg-shape-3"></div>
+
+    <header class="glass-header">
+        <div class="container header-container">
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="#home" class="nav-link">Home</a></li>
+                    <li><a href="#features" class="nav-link">Features</a></li>
+                    <li><a href="#projects" class="nav-link">Projects</a></li>
+                    <li><a href="#contact" class="nav-link pulse-button">Start Now</a></li>
+                </ul>
+            </nav>
+            
+            <!-- Logo on the Right Side -->
+            <div class="logo-wrapper right-aligned">
+                <div class="brand-text">
+                    <h1>Coding Partner</h1>
+                    <span>// STUDIO_V2.0</span>
+                </div>
+                <div class="logo-glow-container">
+                    <img src="log/bin.png" alt="Logo" class="animated-logo">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="hero">
+            <div class="hero-content fade-in-up">
+                <div class="badge">✨Binkhamis</div>
+                <h2 class="glitch-text" data-text="Binko is Here to help you">Binko is Here to help you</h2>
+                <p>Streamline your IT asset tracking with our comprehensive inventory management system, ensuring complete visibility and control over your hardware and software lifecycles.</p>
+                <div class="action-group">
+                    <button class="btn btn-primary glow-effect" onclick="window.location.href='login.html'">Login</button>
+                    <button class="btn btn-primary glow-effect" onclick="window.location.href='signup.html'">Sign Up</button>
+                    <button class="btn btn-primary glow-effect" onclick="window.location.href='forgot_password.html'">Forgot Password</button>
+                    <div class="mini-binko-container">
+                        <div class="mini-binko-speech">Hi! 👋</div>
+                        <video class="mini-binko-character" autoplay loop muted playsinline>
+                            <source src="videos/binkonew.MP4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="floating-element el-1">
+                    <div class="code-block">
+                        <span class="keyword">const</span> <span class="variable">future</span> = <span class="string">"Now"</span>;
+                    </div>
+                </div>
+                <div class="floating-element el-2">
+                    <div class="stat-circle">
+                        <span>99%</span>
+                        <small>Efficiency</small>
+                    </div>
+                </div>
+                <div class="floating-element el-3">
+                    <div class="pulse-ring"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="features" class="features-section container">
+            <div class="section-title fade-in-up">
+                <h3>Extreme Detailing</h3>
+                <p>Built with precision, animated with purpose.</p>
+            </div>
+            
+            <div class="grid-cards">
+                <div class="feature-card tilt-card">
+                    <div class="card-icon">🚀</div>
+                    <h4>Lightning Fast</h4>
+                    <p>Optimized assets and modern architecture ensure sub-second load times.</p>
+                    <div class="card-glow"></div>
+                </div>
+                <div class="feature-card tilt-card">
+                    <div class="card-icon">🎨</div>
+                    <h4>Rich Aesthetics</h4>
+                    <p>Glassmorphism, fluid gradients, and physics-based animations.</p>
+                    <div class="card-glow"></div>
+                </div>
+                <div class="feature-card tilt-card">
+                    <div class="card-icon">🛡️</div>
+                    <h4>Robust Code</h4>
+                    <p>Clean, maintainable, and highly secure infrastructure.</p>
+                    <div class="card-glow"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Video Character Section -->
+    <section class="video-character-section">
+        <div class="video-container">
+            <div class="video-wrapper">
+                <div class="video-glow"></div>
+                <video id="binkoVideo" autoplay loop muted playsinline class="character-video">
+                    <source src="videos/binkonew.MP4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <div class="video-overlay">
+                    <div class="video-badge">✨ Meet Binko</div>
+                    <p class="video-tagline">Your AI-Powered Coding Companion</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="glass-footer">
+        <div class="container footer-content">
+            <p>&copy; 2026 Coding Partner Studio. All systems operational.</p>
+            <div class="status-indicator">
+                <span class="status-dot"></span> System Online
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive script for 3D card tilt effect -->
+    <script>
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+            });
+        });
+    </script>
+</body>
+</html>
