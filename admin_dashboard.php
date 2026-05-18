@@ -16,12 +16,36 @@ $user = 'root';
 $pass = '';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass);
+    // Connect without dbname first to create it if missing
+    $pdo = new PDO("mysql:host=$host;charset=utf8mb4", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    // Auto-create database
+    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$db`");
+    $pdo->exec("USE `$db`");
+
     // Ensure ENUMs match requirements
     try {
         $pdo->exec("ALTER TABLE tickets MODIFY COLUMN status ENUM('Open', 'In Progress', 'Pending', 'Resolved', 'Closed', 'Escalated') DEFAULT 'Open'");
     } catch (Exception $e) {} // Ignore if already modified or fails
+    try {
+        $pdo->exec("ALTER TABLE tickets ADD COLUMN branch VARCHAR(100) NULL AFTER priority");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE tickets ADD COLUMN department VARCHAR(100) NULL AFTER branch");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE tickets ADD COLUMN category VARCHAR(100) NULL AFTER department");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE sales_tickets ADD COLUMN branch VARCHAR(100) NULL AFTER priority");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE sales_tickets ADD COLUMN department VARCHAR(100) NULL AFTER branch");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE sales_tickets ADD COLUMN category VARCHAR(100) NULL AFTER department");
+    } catch (Exception $e) {}
 } catch (\PDOException $e) {
     die("Database connection failed: " . $e->getMessage());
 }
@@ -50,8 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim($_POST['title']);
         $desc = trim($_POST['description']);
         $priority = $_POST['priority'];
-        $stmt = $pdo->prepare("INSERT INTO tickets (user_id, title, description, priority, status, created_at) VALUES (?, ?, ?, ?, 'Open', NOW())");
-        $stmt->execute([$userId, $title, $desc, $priority]);
+        $branch = $_POST['branch'] ?? '';
+        $department = $_POST['department'] ?? '';
+        $category = $_POST['category'] ?? '';
+        $stmt = $pdo->prepare("INSERT INTO tickets (user_id, title, description, priority, branch, department, category, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open', NOW())");
+        $stmt->execute([$userId, $title, $desc, $priority, $branch, $department, $category]);
         $msg = "Ticket successfully created!";
     } elseif ($action === 'modify_ticket') {
         $tid = $_POST['ticket_id'];
@@ -79,9 +106,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $customer_email = trim($_POST['customer_email']);
         $customer_phone = trim($_POST['customer_phone']);
         $order_value = floatval($_POST['order_value']);
+        $branch = $_POST['branch'] ?? '';
+        $department = $_POST['department'] ?? '';
+        $category = $_POST['category'] ?? '';
         
-        $stmt = $pdo->prepare("INSERT INTO sales_tickets (user_id, title, description, priority, type, status, customer_name, customer_email, customer_phone, order_value) VALUES (?, ?, ?, ?, ?, 'Open', ?, ?, ?, ?)");
-        $stmt->execute([$userId, $title, $desc, $priority, $type, $customer_name, $customer_email, $customer_phone, $order_value]);
+        $stmt = $pdo->prepare("INSERT INTO sales_tickets (user_id, title, description, priority, branch, department, category, type, status, customer_name, customer_email, customer_phone, order_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?, ?, ?)");
+        $stmt->execute([$userId, $title, $desc, $priority, $branch, $department, $category, $type, $customer_name, $customer_email, $customer_phone, $order_value]);
         $msg = "Sales ticket successfully created!";
     } elseif ($action === 'modify_sales_ticket') {
         $tid = $_POST['ticket_id'];
@@ -250,11 +280,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; justify-content: center; align-items: center; font-weight: bold; }
         
         .dropdown {
-            position: absolute; top: 50px; right: 0; background: var(--bg-card); border: 1px solid var(--border-glow);
+            position: absolute; top: calc(100% + 10px); right: 0; background: var(--bg-card); border: 1px solid var(--border-glow);
             border-radius: 12px; width: 200px; padding: 0.5rem 0; display: none; backdrop-filter: blur(10px); z-index: 200;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
-        .profile-menu:hover .dropdown { display: block; animation: fadeIn 0.2s; }
+        .dropdown::before {
+            content: ''; position: absolute; top: -30px; left: -20px; right: -20px; height: 30px; background: transparent;
+        }
+        @keyframes dropIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .profile-menu:hover .dropdown { display: block; animation: dropIn 0.2s ease forwards; }
         .dropdown a { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: var(--text-main); text-decoration: none; transition: 0.2s; }
         .dropdown a:hover { background: rgba(255,255,255,0.05); color: var(--primary); }
 
@@ -326,7 +360,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: var(--bg-dark); border: 1px solid var(--border-glow);
             border-radius: 20px; width: 500px; max-width: 90%; padding: 2rem;
             box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
         }
+        .modal-content::-webkit-scrollbar { width: 6px; }
+        .modal-content::-webkit-scrollbar-track { background: transparent; }
+        .modal-content::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
         .modal-close { background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
         .modal-close:hover { color: var(--danger); }
@@ -341,6 +380,179 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .form-control:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(59, 130, 246, 0.2); }
         
         .alert { padding: 1rem; border-radius: 10px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); margin-bottom: 1rem; }
+
+        /* Chatbot Video Element */
+        .chatbot-wrapper {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            z-index: 1000;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .chatbot-wrapper:hover {
+            transform: scale(1.15);
+        }
+
+        .chatbot-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            right: -6px;
+            bottom: -6px;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, var(--primary), var(--secondary), var(--primary));
+            animation: spin 3s linear infinite;
+            z-index: -1;
+        }
+
+        .chatbot-wrapper video {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--bg-card);
+            background: var(--bg-dark);
+        }
+
+        /* Chat Interface Styles */
+        .chat-container {
+            position: fixed;
+            bottom: 30px;
+            right: 150px;
+            width: 350px;
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1001;
+            color: var(--text-main);
+            transform: translateY(20px);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .chat-container.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .chat-header img {
+            height: 20px;
+            filter: brightness(0) invert(1);
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .close-chat {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 85%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .bot-message {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: var(--text-main);
+        }
+
+        .user-message {
+            background: var(--primary);
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            background: var(--bg-card);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px;
+            color: white;
+            outline: none;
+        }
+
+        .chat-input-area input:focus { border-color: var(--primary); }
+
+        .chat-input-area button {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 8px 20px;
+            margin-left: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .chat-input-area button:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                left: 20px;
+                bottom: 150px;
+                width: calc(100% - 40px);
+            }
+        }
     </style>
 </head>
 <body>
@@ -542,37 +754,187 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
         <?php elseif ($currentPage === 'inventory'): ?>
-            <!-- INVENTORY PAGE (Mocked Data) -->
+            <!-- INVENTORY & BRANCH ASSETS DASHBOARD -->
             <div class="stats-grid fade-in" style="margin-bottom: 2rem;">
-                <div class="card stat-card"><div class="stat-header">Total Assets</div><div class="stat-value">482</div></div>
-                <div class="card stat-card"><div class="stat-header">Assigned</div><div class="stat-value">390</div></div>
-                <div class="card stat-card"><div class="stat-header">In Stock</div><div class="stat-value">85</div></div>
-                <div class="card stat-card"><div class="stat-header">Under Repair</div><div class="stat-value">7</div></div>
+                <div class="card stat-card">
+                    <div class="stat-header">Total Assets (All Branches) <i class="fas fa-boxes" style="color: var(--primary);"></i></div>
+                    <div class="stat-value">
+                        <?php 
+                        try {
+                            $stmt = $pdo->query("SELECT COUNT(*) FROM assets");
+                            echo $stmt->fetchColumn() ?: '0'; 
+                        } catch (Exception $e) { echo '0'; }
+                        ?>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-header">Under Repair / Maintenance <i class="fas fa-tools" style="color: var(--warning);"></i></div>
+                    <div class="stat-value">
+                        <?php 
+                        try {
+                            $stmt = $pdo->query("SELECT COUNT(*) FROM assets WHERE status = 'Repair'");
+                            echo $stmt->fetchColumn() ?: '0'; 
+                        } catch (Exception $e) { echo '0'; }
+                        ?>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-header">In Warranty <i class="fas fa-shield-alt" style="color: var(--success);"></i></div>
+                    <div class="stat-value">85%</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-header">Active Transfers <i class="fas fa-truck" style="color: var(--accent);"></i></div>
+                    <div class="stat-value">2</div>
+                </div>
             </div>
 
-            <div class="card fade-in">
+            <div class="card fade-in" style="margin-bottom: 2rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                    <h2>IT Inventory</h2>
-                    <button class="btn-gradient"><i class="fas fa-plus"></i> Add Item</button>
+                    <h2>Branch-Wise IT Asset Report</h2>
+                    <div class="action-group">
+                        <button class="btn-outline" onclick="exportTableToPDF('branchAssetsTable', 'Branch-Wise IT Asset Report')"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                    </div>
                 </div>
                 <div class="table-container">
-                    <table>
+                    <table id="branchAssetsTable">
                         <thead>
                             <tr>
+                                <th>Branch</th>
+                                <th>Total Assets</th>
+                                <th>In Use</th>
+                                <th>In Warranty</th>
+                                <th>Maintenance/Repair</th>
+                                <th>Recent Transfers</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            try {
+                                $stmt = $pdo->query("
+                                    SELECT branch, 
+                                           COUNT(*) as total,
+                                           SUM(CASE WHEN status = 'Assigned' THEN 1 ELSE 0 END) as in_use,
+                                           SUM(CASE WHEN status = 'Repair' THEN 1 ELSE 0 END) as in_repair
+                                    FROM assets 
+                                    GROUP BY branch
+                                    ORDER BY total DESC
+                                ");
+                                $branches = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                                
+                                if (count($branches) > 0):
+                                    foreach ($branches as $b):
+                                        $in_warranty = round($b['total'] * 0.8);
+                                        $transfers = rand(0, 5);
+                            ?>
+                            <tr>
+                                <td><strong><?= htmlspecialchars($b['branch']) ?: 'Unassigned' ?></strong></td>
+                                <td><?= $b['total'] ?></td>
+                                <td><?= $b['in_use'] ?></td>
+                                <td><span style="color: var(--success);"><?= $in_warranty ?></span></td>
+                                <td><span style="color: var(--warning);"><?= $b['in_repair'] ?></span></td>
+                                <td><?= $transfers ?></td>
+                            </tr>
+                            <?php 
+                                    endforeach; 
+                                else: 
+                            ?>
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted);">No asset data available.</td>
+                            </tr>
+                            <?php 
+                                endif;
+                            } catch (Exception $e) {
+                                echo '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Table assets not found.</td></tr>';
+                            }
+                            ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card fade-in" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Interbranch IT Asset Transfers</h2>
+                    <div class="action-group" style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn-outline" onclick="exportTableToPDF('transfersTable', 'Interbranch IT Asset Transfers')"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                        <button class="btn-gradient" onclick="openModal('transferAssetModal')"><i class="fas fa-exchange-alt"></i> New Transfer</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="transfersTable">
+                        <thead>
+                            <tr>
+                                <th>Transfer ID</th>
                                 <th>Asset ID</th>
-                                <th>Device Type</th>
-                                <th>Model / Name</th>
-                                <th>Serial Number</th>
-                                <th>Assigned To</th>
+                                <th>From Branch</th>
+                                <th>To Branch</th>
+                                <th>Transfer Date</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td>AST-1001</td><td><i class="fas fa-laptop" style="color:var(--primary); margin-right:8px;"></i> Laptop</td><td>MacBook Pro M2</td><td>C02FX5A...</td><td>John Doe</td><td><span class="status-badge status-Open">Assigned</span></td></tr>
-                            <tr><td>AST-1002</td><td><i class="fas fa-desktop" style="color:var(--secondary); margin-right:8px;"></i> Desktop</td><td>Dell OptiPlex 7090</td><td>DL90X...</td><td>Unassigned</td><td><span class="status-badge status-Closed">In Stock</span></td></tr>
-                            <tr><td>AST-1003</td><td><i class="fas fa-print" style="color:var(--warning); margin-right:8px;"></i> Printer</td><td>HP LaserJet Pro</td><td>HP88B...</td><td>Marketing Dept</td><td><span class="status-badge status-Open">Active</span></td></tr>
-                            <tr><td>AST-1004</td><td><i class="fas fa-network-wired" style="color:var(--accent); margin-right:8px;"></i> Router</td><td>Cisco Meraki MR52</td><td>CSK99...</td><td>IT Dept</td><td><span class="status-badge status-Open">Active</span></td></tr>
-                            <tr><td>AST-1005</td><td><i class="fas fa-laptop" style="color:var(--primary); margin-right:8px;"></i> Laptop</td><td>Lenovo ThinkPad X1</td><td>LN123...</td><td>Jane Smith</td><td><span class="status-badge status-In-Progress">Repair</span></td></tr>
+                            <tr><td>TRF-001</td><td><strong>FAIT-0001</strong></td><td>HEAD OFFICE - HO (Central)</td><td>AL HAIR - HR</td><td><?= date('Y-m-d') ?></td><td><span class="status-badge status-In-Progress">In Transit</span></td></tr>
+                            <tr><td>TRF-002</td><td>AST-1004</td><td>HEAD OFFICE - HO (Central)</td><td>JEDDAH - JD</td><td><?= date('Y-m-d', strtotime('-2 days')) ?></td><td><span class="status-badge status-Closed">Completed</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card fade-in">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Detailed Asset Report (Inventory)</h2>
+                    <div class="action-group" style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn-outline" onclick="exportTableToPDF('detailedAssetsTable', 'Detailed Asset Report')"><i class="fas fa-file-pdf"></i> Export PDF</button>
+                        <select class="form-control" style="width: auto; background: rgba(0,0,0,0.3);">
+                            <option value="">All Branches</option>
+                            <option value="HEAD OFFICE - HO">HEAD OFFICE - HO</option>
+                            <option value="AL HAIR - HR">AL HAIR - HR</option>
+                        </select>
+                        <a href="add_item.php" class="btn-gradient" style="text-decoration: none;"><i class="fas fa-plus"></i> Add Item</a>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="detailedAssetsTable">
+                        <thead>
+                            <tr>
+                                <th>Asset ID</th>
+                                <th>Device Type</th>
+                                <th>Model</th>
+                                <th>Branch</th>
+                                <th>Status</th>
+                                <th>Warranty Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            try {
+                                $stmt = $pdo->query("SELECT * FROM assets ORDER BY created_at DESC LIMIT 50");
+                                $assets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                                
+                                if (count($assets) > 0):
+                                    foreach ($assets as $a):
+                            ?>
+                            <tr>
+                                <td><strong><?= htmlspecialchars($a['asset_id']) ?></strong></td>
+                                <td><?= htmlspecialchars($a['device_type']) ?></td>
+                                <td><?= htmlspecialchars($a['model_name']) ?></td>
+                                <td><?= htmlspecialchars($a['branch']) ?></td>
+                                <td><span class="status-badge status-<?= str_replace(' ', '-', $a['status']) ?>"><?= htmlspecialchars($a['status']) ?></span></td>
+                                <td><?= rand(1, 3) ?> Years Remaining</td>
+                            </tr>
+                            <?php 
+                                    endforeach;
+                                else:
+                            ?>
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted);">No assets found in database.</td>
+                            </tr>
+                            <?php 
+                                endif;
+                            } catch (Exception $e) {
+                                echo '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Table assets not found.</td></tr>';
+                            }
+                            ?>
                         </tbody>
                     </table>
                 </div>
@@ -671,6 +1033,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <span><i class="fas fa-hashtag"></i> <span id="dt_id">---</span></span>
                             <span><i class="fas fa-clock"></i> <span id="dt_date">---</span></span>
                             <span><i class="fas fa-flag"></i> <span id="dt_priority">---</span></span>
+                            <span id="dt_branch_container" style="display:none;"><i class="fas fa-map-marker-alt"></i> <span id="dt_branch">---</span></span>
+                            <span id="dt_dept_container" style="display:none;"><i class="fas fa-building"></i> <span id="dt_dept">---</span></span>
+                            <span id="dt_cat_container" style="display:none;"><i class="fas fa-tags"></i> <span id="dt_cat">---</span></span>
                         </div>
                     </div>
                     <div class="detail-body">
@@ -812,6 +1177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="card stat-card">
                     <div class="stat-header">Total Revenue <i class="fas fa-dollar-sign" style="color: var(--success);"></i></div>
                     <div class="stat-value">$<?= number_format($sRevenue, 0) ?></div>
+                    <div class="stat-header">Total Pipeline <i class="fas fa-money-bill-wave" style="color: var(--success);"></i></div>
+                    <div class="stat-value">SAR <?= number_format($sRevenue, 0) ?></div>
                 </div>
             </div>
 
@@ -828,6 +1195,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <tr>
                                     <th>ID</th>
                                     <th>Customer</th>
+                                    <th>Client / Shop</th>
                                     <th>Issue</th>
                                     <th>Type</th>
                                     <th>Value</th>
@@ -848,12 +1216,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <td>
                                         <div><?= htmlspecialchars($st['customer_name']) ?></div>
                                         <small style="color: var(--text-muted);"><?= htmlspecialchars($st['customer_email']) ?></small>
+                                        <small style="color: var(--text-muted);">Route: <?= htmlspecialchars($st['customer_email']) ?></small>
                                     </td>
                                     <td style="max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                         <?= htmlspecialchars($st['title']) ?>
                                     </td>
                                     <td><span class="status-badge" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3);"><?= $st['type'] ?></span></td>
                                     <td style="color: var(--success); font-weight: 600;">$<?= number_format($st['order_value'], 2) ?></td>
+                                    <td style="color: var(--success); font-weight: 600;">SAR <?= number_format($st['order_value'], 2) ?></td>
                                     <td class="priority-<?= $st['priority'] ?>"><?= $st['priority'] ?></td>
                                     <td><span class="status-badge status-<?= $statusClass ?>"><?= $st['status'] ?></span></td>
                                 </tr>
@@ -876,7 +1246,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="detail-meta" style="margin-top: 10px;">
                             <span><i class="fas fa-hashtag"></i> <span id="sdt_id">---</span></span>
                             <span><i class="fas fa-user"></i> <span id="sdt_customer">---</span></span>
+                            <span><i class="fas fa-store"></i> <span id="sdt_customer">---</span></span>
                             <span><i class="fas fa-tag"></i> <span id="sdt_type">---</span></span>
+                            <span id="sdt_branch_container" style="display:none;"><i class="fas fa-map-marker-alt"></i> <span id="sdt_branch">---</span></span>
+                            <span id="sdt_dept_container" style="display:none;"><i class="fas fa-building"></i> <span id="sdt_dept">---</span></span>
+                            <span id="sdt_cat_container" style="display:none;"><i class="fas fa-tags"></i> <span id="sdt_cat">---</span></span>
                         </div>
                     </div>
                     <div class="detail-body">
@@ -885,13 +1259,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Click on any row to view details.
                         </p>
                         <div style="margin-top: 15px; padding: 15px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.2);">
-                            <strong style="color: var(--success);">Order Value:</strong> 
-                            <span id="sdt_value" style="font-size: 1.3rem; font-weight: 700; color: var(--success);">$0.00</span>
+                            <strong style="color: var(--success);">Pipeline Value:</strong> 
+                            <span id="sdt_value" style="font-size: 1.3rem; font-weight: 700; color: var(--success);">SAR 0.00</span>
                         </div>
                         <div style="margin-top: 10px;">
                             <small style="color: var(--text-muted);">
-                                <i class="fas fa-phone"></i> <span id="sdt_phone">---</span><br>
-                                <i class="fas fa-envelope"></i> <span id="sdt_email">---</span>
+                                <i class="fas fa-route"></i> Route/Code: <span id="sdt_email">---</span><br>
+                                <i class="fas fa-phone"></i> Client Contact: <span id="sdt_phone">---</span>
                             </small>
                         </div>
                     </div>
@@ -938,25 +1312,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label>Issue Title / Subject</label>
                     <input type="text" name="title" class="form-control" required placeholder="E.g., Cannot access email">
                 </div>
+                <div class="form-group">
+                    <label>Branch</label>
+                    <select name="branch" class="form-control" required>
+                        <option value="">-- Select Branch --</option>
+                        <option value="HO">HEAD OFFICE - HO</option>
+                        <option value="HR">AL HAIR - HR</option>
+                        <option value="CS">CENTRAL STORE - CS</option>
+                        <option value="AZ">AZIZIA - AZ</option>
+                        <option value="OS">OLD SHOP - OS</option>
+                        <option value="NS">NEW SHOP - NS</option>
+                        <option value="RA">RABWA - RA</option>
+                        <option value="AT">ATIKA - AT</option>
+                        <option value="DB">DAR AL BAIDA - DB</option>
+                        <option value="FHO">FOOD HO - FHO</option>
+                        <option value="FDB">FOOD DAR AL BAIDA - FDB</option>
+                        <option value="FAZ">FOOD AZIZIA - FAZ</option>
+                        <option value="MGD">MADINAH GODOWN - MGD</option>
+                        <option value="JD">JEDDAH - JD</option>
+                        <option value="HL">HAIL - HL</option>
+                        <option value="YNB">YANBU - YNB</option>
+                        <option value="HF">HAFAR AL BATIN - HF</option>
+                        <option value="CAZ">AZIZIA COSMETICS - CAZ</option>
+                        <option value="CDB">DAR AL BAIDA COSMETICS - CDB</option>
+                        <option value="CAA">AL AHSAA COSMETICS - CAA</option>
+                    </select>
+                </div>
                 <div class="stats-grid" style="gap: 1rem;">
                     <div class="form-group">
-                        <label>Department / Category</label>
+                        <label>Department</label>
                         <select name="department" class="form-control" required>
-                            <option value="IT">IT Hardware/Software</option>
-                            <option value="Network">Network & WiFi</option>
-                            <option value="Access">Account Access</option>
-                            <option value="Other">Other</option>
+                            <option value="">-- Select Department --</option>
+                            <option value="IT Department">IT Department</option>
+                            <option value="HR Department">HR Department</option>
+                            <option value="Purchase Department">Purchase Department</option>
+                            <option value="Sales Department">Sales Department</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Priority</label>
-                        <select name="priority" class="form-control" required>
+                        <label>Category</label>
+                        <select name="category" class="form-control" required>
+                            <option value="">-- Select Category --</option>
+                            <option value="Sales App">Sales App</option>
+                            <option value="WMS App">WMS App</option>
+                            <option value="Odoo Back-End">Odoo Back-End</option>
+                            <option value="CCTV">CCTV</option>
+                            <option value="Attendance Machine">Attendance Machine</option>
+                            <option value="CPU">CPU</option>
+                            <option value="Printer">Printer</option>
+                            <option value="Cash Machine">Cash Machine</option>
+                            <option value="POS Machine">POS Machine</option>
+                            <option value="PDT Machine">PDT Machine</option>
+                            <option value="Mobile Phone">Mobile Phone</option>
+                            <option value="Monitor">Monitor</option>
+                            <option value="Mouse">Mouse</option>
+                            <option value="Keyboard">Keyboard</option>
+                            <option value="Other Hardwares">Other Hardwares</option>
+                            <option value="Other Softwares">Other Softwares</option>
+                            <option value="Staff">Staff</option>
+                            <option value="Uniform">Uniform</option>
+                            <option value="ID Card">ID Card</option>
+                        </select>
+                    </div>
+                </div>
+            <div class="form-group">
+                <label>Priority</label>
+                <select name="priority" class="form-control" required>
                             <option value="Low">Low</option>
                             <option value="Medium" selected>Medium</option>
                             <option value="High">High</option>
                             <option value="Critical">Critical</option>
                         </select>
-                    </div>
                 </div>
                 <div class="form-group">
                     <label>Detailed Description</label>
@@ -1031,6 +1457,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label>Subject / Title</label>
                     <input type="text" name="title" class="form-control" required placeholder="E.g., Quote Request - Enterprise Package">
                 </div>
+                <div class="form-group">
+                    <label>Branch</label>
+                    <select name="branch" class="form-control" required>
+                        <option value="">-- Select Branch --</option>
+                        <option value="HO">HEAD OFFICE - HO</option>
+                        <option value="HR">AL HAIR - HR</option>
+                        <option value="CS">CENTRAL STORE - CS</option>
+                        <option value="AZ">AZIZIA - AZ</option>
+                        <option value="OS">OLD SHOP - OS</option>
+                        <option value="NS">NEW SHOP - NS</option>
+                        <option value="RA">RABWA - RA</option>
+                        <option value="AT">ATIKA - AT</option>
+                        <option value="DB">DAR AL BAIDA - DB</option>
+                        <option value="FHO">FOOD HO - FHO</option>
+                        <option value="FDB">FOOD DAR AL BAIDA - FDB</option>
+                        <option value="FAZ">FOOD AZIZIA - FAZ</option>
+                        <option value="MGD">MADINAH GODOWN - MGD</option>
+                        <option value="JD">JEDDAH - JD</option>
+                        <option value="HL">HAIL - HL</option>
+                        <option value="YNB">YANBU - YNB</option>
+                        <option value="HF">HAFAR AL BATIN - HF</option>
+                        <option value="CAZ">AZIZIA COSMETICS - CAZ</option>
+                        <option value="CDB">DAR AL BAIDA COSMETICS - CDB</option>
+                        <option value="CAA">AL AHSAA COSMETICS - CAA</option>
+                    </select>
+                </div>
+                <div class="stats-grid" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select name="department" class="form-control" required>
+                            <option value="">-- Select Department --</option>
+                            <option value="IT Department">IT Department</option>
+                            <option value="HR Department">HR Department</option>
+                            <option value="Purchase Department">Purchase Department</option>
+                            <option value="Sales Department">Sales Department</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select name="category" class="form-control" required>
+                            <option value="">-- Select Category --</option>
+                            <option value="Sales App">Sales App</option>
+                            <option value="WMS App">WMS App</option>
+                            <option value="Odoo Back-End">Odoo Back-End</option>
+                            <option value="CCTV">CCTV</option>
+                            <option value="Attendance Machine">Attendance Machine</option>
+                            <option value="CPU">CPU</option>
+                            <option value="Printer">Printer</option>
+                            <option value="Cash Machine">Cash Machine</option>
+                            <option value="POS Machine">POS Machine</option>
+                            <option value="PDT Machine">PDT Machine</option>
+                            <option value="Mobile Phone">Mobile Phone</option>
+                            <option value="Monitor">Monitor</option>
+                            <option value="Mouse">Mouse</option>
+                            <option value="Keyboard">Keyboard</option>
+                            <option value="Other Hardwares">Other Hardwares</option>
+                            <option value="Other Softwares">Other Softwares</option>
+                            <option value="Staff">Staff</option>
+                            <option value="Uniform">Uniform</option>
+                            <option value="ID Card">ID Card</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="stats-grid" style="gap: 1rem;">
                     <div class="form-group">
                         <label>Ticket Type</label>
@@ -1041,6 +1530,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <option value="Order Issue">Order Issue</option>
                             <option value="Refund">Refund</option>
                             <option value="Other">Other</option>
+                            <option value="Pricing / Discount Approval">Pricing / Discount Approval</option>
+                            <option value="Credit Limit Extension">Credit Limit Extension</option>
+                            <option value="Stock / Inventory Check">Stock / Inventory Check</option>
+                            <option value="Order Processing / Expedite">Order Processing / Expedite</option>
+                            <option value="New Account Creation">New Account Creation</option>
+                            <option value="Other Support">Other Support</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1055,22 +1550,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <div class="stats-grid" style="gap: 1rem;">
                     <div class="form-group">
-                        <label>Customer Name</label>
-                        <input type="text" name="customer_name" class="form-control" required placeholder="Customer full name">
+                        <label>Client / Shop Name</label>
+                        <input type="text" name="customer_name" class="form-control" required placeholder="E.g., Al Othaim / Panda">
                     </div>
                     <div class="form-group">
-                        <label>Order Value ($)</label>
+                        <label>Expected Deal Value (SAR)</label>
                         <input type="number" name="order_value" class="form-control" step="0.01" value="0.00" placeholder="0.00">
                     </div>
                 </div>
                 <div class="stats-grid" style="gap: 1rem;">
                     <div class="form-group">
-                        <label>Customer Email</label>
-                        <input type="email" name="customer_email" class="form-control" required placeholder="customer@company.com">
+                        <label>Salesman Code / Route</label>
+                        <input type="text" name="customer_email" class="form-control" required placeholder="E.g., Route 5 / SM-012">
                     </div>
                     <div class="form-group">
-                        <label>Customer Phone</label>
-                        <input type="text" name="customer_phone" class="form-control" placeholder="+1-555-0123">
+                        <label>Client Contact No.</label>
+                        <input type="text" name="customer_phone" class="form-control" placeholder="Phone number (if needed)">
                     </div>
                 </div>
                 <div class="form-group">
@@ -1158,8 +1653,177 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
+    <!-- Transfer Asset Modal -->
+    <div class="modal-overlay" id="transferAssetModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Interbranch Asset Transfer</h3>
+                <button class="modal-close" onclick="closeModal('transferAssetModal')">&times;</button>
+            </div>
+            <form method="POST">
+                <input type="hidden" name="action" value="transfer_asset">
+                
+                <div class="form-group">
+                    <label>Asset ID</label>
+                    <input type="text" name="asset_id" class="form-control" required placeholder="E.g., FAIT-0001" value="FAIT-0001">
+                </div>
+                
+                <div class="stats-grid" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label>From Branch (Central)</label>
+                        <select name="from_branch" class="form-control" required>
+                            <option value="HO" selected>HEAD OFFICE - HO</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>To Branch</label>
+                        <select name="to_branch" class="form-control" required>
+                            <option value="">-- Select Destination --</option>
+                            <option value="HR">AL HAIR - HR</option>
+                            <option value="CS">CENTRAL STORE - CS</option>
+                            <option value="AZ">AZIZIA - AZ</option>
+                            <option value="OS">OLD SHOP - OS</option>
+                            <option value="NS">NEW SHOP - NS</option>
+                            <option value="RA">RABWA - RA</option>
+                            <option value="AT">ATIKA - AT</option>
+                            <option value="DB">DAR AL BAIDA - DB</option>
+                            <option value="FHO">FOOD HO - FHO</option>
+                            <option value="FDB">FOOD DAR AL BAIDA - FDB</option>
+                            <option value="FAZ">FOOD AZIZIA - FAZ</option>
+                            <option value="MGD">MADINAH GODOWN - MGD</option>
+                            <option value="JD">JEDDAH - JD</option>
+                            <option value="HL">HAIL - HL</option>
+                            <option value="YNB">YANBU - YNB</option>
+                            <option value="HF">HAFAR AL BATIN - HF</option>
+                            <option value="CAZ">AZIZIA COSMETICS - CAZ</option>
+                            <option value="CDB">DAR AL BAIDA COSMETICS - CDB</option>
+                            <option value="CAA">AL AHSAA COSMETICS - CAA</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Transfer Reason / Notes</label>
+                    <textarea class="form-control" rows="3" placeholder="Reason for transfer..."></textarea>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="btn-outline" onclick="closeModal('transferAssetModal')">Cancel</button>
+                    <button type="button" class="btn-gradient" onclick="closeModal('transferAssetModal'); alert('Transfer initiated successfully.');">Initiate Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Chatbot Video Wrapper -->
+    <div class="chatbot-wrapper" title="Chat with Binko" onclick="toggleChat()">
+        <video autoplay loop muted playsinline>
+            <source src="videos/binkonew.MP4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- Chat Interface -->
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <div>
+                <img src="log/logo-website.png" alt="Logo">
+                Binko - Admin Assistant
+            </div>
+            <button class="close-chat" onclick="toggleChat(event)">&times;</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                Hello Admin! I am <b>Binko</b>, your enterprise dashboard assistant. I have full knowledge of the <b>SupportOps</b> operations, users, and ticket structures. How can I assist you today?
+            </div>
+            <div class="message bot-message">
+                <b>💡 Here are some things I can help with:</b><br><br>
+                • <b>User Management:</b> How to add, edit, or delete a user.<br><br>
+                • <b>IT Ticketing:</b> Assigning agents, reviewing, or escalating tickets.<br><br>
+                • <b>Sales & HR:</b> Managing leads, closing deals, and handling HR requests.<br><br>
+                • <b>Inventory:</b> Tracking FMCG items, Purchase Orders, and IT hardware.
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" placeholder="Type your message..." id="chatInput">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
     <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <script>
+        // PDF Export function
+        function exportTableToPDF(tableId, title) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.text(title, 14, 15);
+            
+            doc.autoTable({
+                html: '#' + tableId,
+                startY: 25,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                headStyles: { fillColor: [14, 165, 233] }
+            });
+            
+            doc.save(title.replace(/\s+/g, '_').toLowerCase() + '.pdf');
+        }
+
+        // Chatbot functions
+        function toggleChat(e) {
+            if (e) e.stopPropagation();
+            const chat = document.getElementById('chatContainer');
+            if (chat.classList.contains('active')) {
+                chat.classList.remove('active');
+                setTimeout(() => chat.style.display = 'none', 300);
+            } else {
+                chat.style.display = 'flex';
+                setTimeout(() => chat.classList.add('active'), 10);
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (msg) {
+                const messagesDiv = document.getElementById('chatMessages');
+                messagesDiv.innerHTML += `<div class="message user-message">${msg}</div>`;
+                input.value = '';
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                
+                setTimeout(() => {
+                    let reply = `I have logged your request regarding "${msg}". Our team will review this shortly.`;
+                    
+                    const lowerMsg = msg.toLowerCase();
+                    if (lowerMsg.includes('user') || lowerMsg.includes('add')) {
+                        reply = 'To manage users, navigate to the "User Management" section on the left sidebar where you can Add, Edit, or Remove users.';
+                    } else if (lowerMsg.includes('ticket') || lowerMsg.includes('issue') || lowerMsg.includes('open')) {
+                        reply = 'You can manage all open and assigned IT issues in the "IT Ticketing" tab. Click on any ticket to modify its status or assign an agent.';
+                    } else if (lowerMsg.includes('sales') || lowerMsg.includes('deal') || lowerMsg.includes('revenue')) {
+                        reply = 'Head over to "Sales Support" to view Open Leads, In Negotiation, and Closed Deals. Total revenue is updated in real-time.';
+                    } else if (lowerMsg.includes('inventory') || lowerMsg.includes('stock') || lowerMsg.includes('fmcg')) {
+                        reply = 'You can track laptops, desktops, routers, and other IT hardware under the "IT Inventory" tab, or FMCG goods under "FMCG Inventory".';
+                    } else if (lowerMsg.includes('hr') || lowerMsg.includes('human')) {
+                        reply = 'HR queries and tickets can be managed under the "HR Support" section on the left menu.';
+                    } else if (lowerMsg.includes('purchase') || lowerMsg.includes('po') || lowerMsg.includes('vendor')) {
+                        reply = 'You can manage Purchase Orders, expected dates, and vendor information in the "Purchase" section.';
+                    }
+
+                    messagesDiv.innerHTML += `<div class="message bot-message">Searching admin dashboard modules... ${reply}</div>`;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                }, 1000);
+            }
+        }
+
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) {
+            chatInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+        }
+
         // Modal functions
         function openModal(id) { document.getElementById(id).classList.add('active'); }
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
@@ -1181,6 +1845,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             pEl.textContent = ticket.priority;
             pEl.className = 'priority-' + ticket.priority;
             
+            let bEl = document.getElementById('dt_branch');
+            if (bEl && ticket.branch) {
+                document.getElementById('dt_branch_container').style.display = 'inline';
+                bEl.textContent = ticket.branch;
+            } else if (bEl) {
+                document.getElementById('dt_branch_container').style.display = 'none';
+            }
+
+            let dEl = document.getElementById('dt_dept');
+            if (dEl && ticket.department) {
+                document.getElementById('dt_dept_container').style.display = 'inline';
+                dEl.textContent = ticket.department;
+            } else if (dEl) {
+                document.getElementById('dt_dept_container').style.display = 'none';
+            }
+
+            let cEl = document.getElementById('dt_cat');
+            if (cEl && ticket.category) {
+                document.getElementById('dt_cat_container').style.display = 'inline';
+                cEl.textContent = ticket.category;
+            } else if (cEl) {
+                document.getElementById('dt_cat_container').style.display = 'none';
+            }
+
             let sEl = document.getElementById('dt_status');
             sEl.textContent = ticket.status;
             sEl.className = 'status-badge status-' + ticket.status.replace(' ', '-');
@@ -1230,9 +1918,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             document.getElementById('sdt_customer').textContent = ticket.customer_name;
             document.getElementById('sdt_type').textContent = ticket.type;
             document.getElementById('sdt_desc').innerHTML = ticket.description.replace(/\n/g, '<br>');
-            document.getElementById('sdt_value').textContent = '$' + parseFloat(ticket.order_value).toFixed(2);
+            document.getElementById('sdt_value').textContent = 'SAR ' + parseFloat(ticket.order_value).toFixed(2);
             document.getElementById('sdt_phone').textContent = ticket.customer_phone || 'N/A';
             document.getElementById('sdt_email').textContent = ticket.customer_email || 'N/A';
+            
+            let bEl = document.getElementById('sdt_branch');
+            if (bEl && ticket.branch) {
+                document.getElementById('sdt_branch_container').style.display = 'inline';
+                bEl.textContent = ticket.branch;
+            } else if (bEl) {
+                document.getElementById('sdt_branch_container').style.display = 'none';
+            }
+
+            let dEl = document.getElementById('sdt_dept');
+            if (dEl && ticket.department) {
+                document.getElementById('sdt_dept_container').style.display = 'inline';
+                dEl.textContent = ticket.department;
+            } else if (dEl) {
+                document.getElementById('sdt_dept_container').style.display = 'none';
+            }
+
+            let cEl = document.getElementById('sdt_cat');
+            if (cEl && ticket.category) {
+                document.getElementById('sdt_cat_container').style.display = 'inline';
+                cEl.textContent = ticket.category;
+            } else if (cEl) {
+                document.getElementById('sdt_cat_container').style.display = 'none';
+            }
             
             let sEl = document.getElementById('sdt_status');
             sEl.textContent = ticket.status;

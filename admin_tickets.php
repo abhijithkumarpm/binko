@@ -13,8 +13,24 @@ $user = 'root';
 $pass = '';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass);
+    $pdo = new PDO("mysql:host=$host;charset=utf8mb4", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$db`");
+    $pdo->exec("USE `$db`");
+    
+    // Ensure assets table exists
+    $pdo->exec("CREATE TABLE IF NOT EXISTS assets (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        asset_id VARCHAR(50) NOT NULL UNIQUE,
+        device_type VARCHAR(100),
+        model_name VARCHAR(255),
+        serial_number VARCHAR(100),
+        assigned_to VARCHAR(255),
+        branch VARCHAR(100),
+        status VARCHAR(50) DEFAULT 'In Stock',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )");
 } catch (\PDOException $e) {
     die("Database connection failed: " . $e->getMessage());
 }
@@ -28,15 +44,23 @@ $adminUser = $stmt->fetch(PDO::FETCH_ASSOC);
 // Get statistics
 $stmt = $pdo->query('SELECT COUNT(*) as total FROM tickets');
 $totalTickets = $stmt->fetch()['total'];
+$stmt = $pdo->query('SELECT COUNT(*) as total FROM assets');
+$totalAssets = $stmt->fetch()['total'] ?? 0;
 
 $stmt = $pdo->query('SELECT COUNT(*) as total FROM tickets WHERE status = "Open"');
 $openTickets = $stmt->fetch()['total'];
+$stmt = $pdo->query('SELECT COUNT(*) as total FROM assets WHERE status = "Assigned"');
+$assignedAssets = $stmt->fetch()['total'] ?? 0;
 
 $stmt = $pdo->query('SELECT COUNT(*) as total FROM tickets WHERE status = "In Progress"');
 $inProgressTickets = $stmt->fetch()['total'];
+$stmt = $pdo->query('SELECT COUNT(*) as total FROM assets WHERE status = "In Stock"');
+$inStockAssets = $stmt->fetch()['total'] ?? 0;
 
 $stmt = $pdo->query('SELECT COUNT(*) as total FROM tickets WHERE severity = "Critical"');
 $criticalTickets = $stmt->fetch()['total'];
+$stmt = $pdo->query('SELECT COUNT(*) as total FROM assets WHERE status IN ("Repair", "Decommissioned")');
+$repairAssets = $stmt->fetch()['total'] ?? 0;
 
 // Get all tickets
 $stmt = $pdo->query('
@@ -48,10 +72,65 @@ $stmt = $pdo->query('
     ORDER BY t.created_at DESC
 ');
 $allTickets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$view = $_GET['view'] ?? 'total';
 
 // Get admin list for assignment
 $stmt = $pdo->query('SELECT id, first_name, last_name FROM users WHERE role = "admin" ORDER BY first_name');
 $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Fetch table data based on view
+$tableData = [];
+$tableTitle = "";
+$headers = [];
+
+if ($view === 'total') {
+    $tableTitle = "Branch-wise Total Assets";
+    $headers = ['Branch', 'Total Assets', 'Assigned', 'In Stock', 'Repair/Decommissioned'];
+    $tableTitle = "All Assets (Recently Added First)";
+    $headers = ['Asset ID', 'Device Type', 'Model', 'Branch', 'Status', 'Date Added'];
+    $stmt = $pdo->query("
+        SELECT 
+            asset_id, device_type, model_name, 
+            COALESCE(branch, 'Unassigned') as branch, 
+            COUNT(*) as total,
+            SUM(CASE WHEN status = 'Assigned' THEN 1 ELSE 0 END) as assigned_count,
+            SUM(CASE WHEN status = 'In Stock' THEN 1 ELSE 0 END) as in_stock_count,
+            SUM(CASE WHEN status IN ('Repair', 'Decommissioned') THEN 1 ELSE 0 END) as repair_count
+            status, created_at
+        FROM assets 
+        GROUP BY branch 
+        ORDER BY total DESC
+        ORDER BY created_at DESC
+    ");
+    $tableData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($view === 'assigned') {
+    $tableTitle = "Branch-wise Assigned Person Details";
+    $headers = ['Branch', 'Asset ID', 'Device Type', 'Model', 'Assigned To'];
+    $stmt = $pdo->query("SELECT COALESCE(branch, 'Unassigned') as branch, asset_id, device_type, model_name, assigned_to FROM assets WHERE status = 'Assigned' ORDER BY branch ASC");
+    $tableData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($view === 'instock') {
+    $tableTitle = "Branch-wise In-Stock Details";
+    $headers = ['Branch', 'Asset ID', 'Device Type', 'Model', 'Serial Number'];
+    $stmt = $pdo->query("SELECT COALESCE(branch, 'Unassigned') as branch, asset_id, device_type, model_name, serial_number FROM assets WHERE status = 'In Stock' ORDER BY branch ASC");
+    $tableData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($view === 'repair') {
+    $tableTitle = "Repair & Decommissioned Details (Warranty Status)";
+    $headers = ['Branch', 'Asset ID', 'Device Type', 'Status', 'Warranty Status'];
+    $stmt = $pdo->query("SELECT COALESCE(branch, 'Unassigned') as branch, asset_id, device_type, status, created_at FROM assets WHERE status IN ('Repair', 'Decommissioned') ORDER BY branch ASC");
+    $rawData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rawData as $row) {
+        $created_at = new DateTime($row['created_at']);
+        $now = new DateTime();
+        $interval = $now->diff($created_at);
+        $warranty = ($interval->y < 1) ? 'In Warranty' : 'Out of Warranty';
+        $tableData[] = [
+            'branch' => $row['branch'],
+            'asset_id' => $row['asset_id'],
+            'device_type' => $row['device_type'],
+            'status' => $row['status'],
+            'warranty' => $warranty
+        ];
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -59,6 +138,7 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IT Tickets Management | Admin Dashboard</title>
+    <title>Asset Inventory Management | Admin Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
@@ -120,6 +200,13 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
             border-radius: 16px;
             padding: 1.5rem;
             text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 240, 255, 0.1);
         }
 
         .stat-value {
@@ -418,8 +505,10 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <div class="admin-header">
         <div>
             <h1>IT Tickets Management</h1>
+            <h1>Asset Inventory Management</h1>
             <div class="breadcrumb">
                 <a href="admin_dashboard.php">Admin Dashboard</a> / Tickets
+                <a href="admin_dashboard.php">Admin Dashboard</a> / Asset Inventory
             </div>
         </div>
         <div style="text-align: right;">
@@ -433,18 +522,30 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <div class="stat-card">
                 <div class="stat-value"><?php echo $totalTickets; ?></div>
                 <div class="stat-label">Total Tickets</div>
+            <div class="stat-card" onclick="window.location.href='?view=total'" style="<?php echo $view=='total' ? 'border-color: #00f0ff; box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);' : ''; ?>">
+                <div class="stat-value"><?php echo $totalAssets; ?></div>
+                <div class="stat-label">Total Assets</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" style="color: #fca5a5;"><?php echo $openTickets; ?></div>
                 <div class="stat-label">Open Tickets</div>
+            <div class="stat-card" onclick="window.location.href='?view=assigned'" style="<?php echo $view=='assigned' ? 'border-color: #fca5a5; box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);' : ''; ?>">
+                <div class="stat-value" style="color: #fca5a5;"><?php echo $assignedAssets; ?></div>
+                <div class="stat-label">Assigned Assets</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" style="color: #93c5fd;"><?php echo $inProgressTickets; ?></div>
                 <div class="stat-label">In Progress</div>
+            <div class="stat-card" onclick="window.location.href='?view=instock'" style="<?php echo $view=='instock' ? 'border-color: #93c5fd; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);' : ''; ?>">
+                <div class="stat-value" style="color: #93c5fd;"><?php echo $inStockAssets; ?></div>
+                <div class="stat-label">In Stock</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" style="color: #ff6b6b;"><?php echo $criticalTickets; ?></div>
                 <div class="stat-label">Critical</div>
+            <div class="stat-card" onclick="window.location.href='?view=repair'" style="<?php echo $view=='repair' ? 'border-color: #ff6b6b; box-shadow: 0 0 15px rgba(255, 107, 107, 0.3);' : ''; ?>">
+                <div class="stat-value" style="color: #ff6b6b;"><?php echo $repairAssets; ?></div>
+                <div class="stat-label">Under Repair / Dismantled</div>
             </div>
         </div>
 
@@ -469,18 +570,27 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </select>
 
                 <input type="text" class="search-box" id="searchInput" placeholder="Search tickets..." onkeyup="filterTickets()">
+                <input type="text" class="search-box" id="searchInput" placeholder="Search inventory..." onkeyup="filterTable()">
             </div>
         </div>
 
         <!-- Tickets Table -->
+        <!-- Data Table -->
         <div class="tickets-table">
             <?php if (empty($allTickets)): ?>
+            <div style="padding: 1rem 1.5rem; background: rgba(0, 240, 255, 0.05); border-bottom: 2px solid rgba(255, 255, 255, 0.1);">
+                <h3 style="color: #00f0ff;"><?php echo htmlspecialchars($tableTitle); ?></h3>
+            </div>
+            <?php if (empty($tableData)): ?>
             <div class="empty-state">
                 <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; color: #808090;"></i>
                 <p>No tickets found</p>
+                <i class="fas fa-box-open" style="font-size: 3rem; margin-bottom: 1rem; color: #808090;"></i>
+                <p>No data found for this view</p>
             </div>
             <?php else: ?>
             <table id="ticketsTable">
+            <table id="dataTable">
                 <thead>
                     <tr>
                         <th style="width: 80px;">Ticket ID</th>
@@ -492,6 +602,9 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <th style="width: 120px;">Assigned To</th>
                         <th style="width: 80px;">Created</th>
                         <th style="width: 100px;">Actions</th>
+                        <?php foreach ($headers as $header): ?>
+                        <th><?php echo htmlspecialchars($header); ?></th>
+                        <?php endforeach; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -503,10 +616,25 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <td style="color: #c0c0d0;"><?php echo htmlspecialchars(substr($ticket['title'], 0, 30)); ?></td>
                         <td><span class="user-name"><?php echo htmlspecialchars($ticket['first_name'] . ' ' . $ticket['last_name']); ?></span></td>
                         <td style="color: #a0a0b0;"><?php echo htmlspecialchars($ticket['category']); ?></td>
+                    <?php foreach ($tableData as $row): ?>
+                    <tr>
+                        <?php foreach ($row as $key => $val): ?>
                         <td>
                             <span class="severity-badge severity-<?php echo strtolower($ticket['severity']); ?>">
                                 <?php echo $ticket['severity']; ?>
                             </span>
+                            <?php if ($key === 'status' || $key === 'warranty'): ?>
+                                <?php 
+                                $badgeClass = '';
+                                if ($val === 'In Warranty' || $val === 'In Stock') $badgeClass = 'status-resolved';
+                                elseif ($val === 'Out of Warranty' || $val === 'Decommissioned') $badgeClass = 'status-closed';
+                                elseif ($val === 'Repair') $badgeClass = 'status-open';
+                                elseif ($val === 'Assigned') $badgeClass = 'status-in-progress';
+                                ?>
+                                <span class="status-badge <?php echo $badgeClass; ?>"><?php echo htmlspecialchars($val); ?></span>
+                            <?php else: ?>
+                                <?php echo htmlspecialchars($val); ?>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <span class="status-badge status-<?php echo strtolower(str_replace(' ', '-', $ticket['status'])); ?>">
@@ -522,6 +650,7 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 </button>
                             </div>
                         </td>
+                        <?php endforeach; ?>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -677,9 +806,11 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
         function filterTickets() {
             const statusFilter = document.getElementById('statusFilter').value;
             const severityFilter = document.getElementById('severityFilter').value;
+        function filterTable() {
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
 
             const rows = document.querySelectorAll('#ticketsTable tbody tr');
+            const rows = document.querySelectorAll('#dataTable tbody tr');
             rows.forEach(row => {
                 let show = true;
 
@@ -696,6 +827,8 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 }
 
                 row.style.display = show ? '' : 'none';
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
             });
         }
 

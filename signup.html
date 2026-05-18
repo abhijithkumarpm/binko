@@ -172,7 +172,7 @@
                         <label for="password">Password</label>
                         <input type="password" id="password" name="password" class="form-control" required autocomplete="new-password">
                     </div>
-                    <div class="form-group full-width">
+                <div class="form-group full-width" id="role-container">
                         <label for="role">User Type</label>
                         <select id="role" name="role" class="form-control" required>
                             <option value="">-- Select User Type --</option>
@@ -200,10 +200,29 @@
                 document.getElementById('email'),
                 document.getElementById('user-id'),
                 document.getElementById('username'),
-                document.getElementById('password'),
-                document.getElementById('role')
+                document.getElementById('password')
             ];
+            const roleInput = document.getElementById('role');
             const errorMessage = document.getElementById('error-message');
+
+            // Check if user is navigating from the forgot password page
+            const urlParams = new URLSearchParams(window.location.search);
+            const isEditMode = urlParams.get('mode') === 'edit';
+
+            if (!isEditMode) {
+                requiredFields.push(roleInput);
+            } else {
+                const roleContainer = document.getElementById('role-container');
+                if (roleContainer) roleContainer.style.display = 'none';
+                if (roleInput) roleInput.removeAttribute('required');
+                
+                document.querySelector('.signup-card h2').textContent = 'Edit Account';
+                document.querySelector('.signup-card p').textContent = 'Update your account details and password.';
+                document.querySelector('button[type="submit"]').textContent = 'Update Account';
+                
+                if (urlParams.get('email')) document.getElementById('email').value = urlParams.get('email');
+                if (urlParams.get('username')) document.getElementById('username').value = urlParams.get('username');
+            }
 
             form.addEventListener('submit', (e) => {
                 let hasError = false;

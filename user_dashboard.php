@@ -81,6 +81,7 @@ if (!in_array($currentPage, $allowedPages)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | Coding Partner Studio</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
@@ -102,6 +103,7 @@ if (!in_array($currentPage, $allowedPages)) {
 
         body {
             font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             background: #0a0a1a;
             color: #ffffff;
             overflow-x: hidden;
@@ -342,6 +344,7 @@ if (!in_array($currentPage, $allowedPages)) {
             border: none;
             cursor: pointer;
             font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             position: relative;
             overflow: hidden;
         }
@@ -587,6 +590,7 @@ if (!in_array($currentPage, $allowedPages)) {
             border-radius: 16px;
             color: #ffffff;
             font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             font-size: 1rem;
             transition: all 0.3s ease;
             outline: none;
@@ -656,6 +660,7 @@ if (!in_array($currentPage, $allowedPages)) {
             right: 0;
             width: 380px;
             height: 500px;
+            max-height: calc(100vh - 120px);
             background: var(--glass-dark);
             backdrop-filter: blur(30px);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -775,6 +780,7 @@ if (!in_array($currentPage, $allowedPages)) {
             border-radius: 12px;
             color: #ffffff;
             font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             outline: none;
             transition: all 0.3s ease;
         }

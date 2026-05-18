@@ -14,10 +14,13 @@ $user = 'root';
 $pass = '';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass);
+    $pdo = new PDO("mysql:host=$host;charset=utf8mb4", $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$db`");
+    $pdo->exec("USE `$db`");
 } catch (\PDOException $e) {
-    die("Database connection failed: " . $e->getMessage());
+    die("Database connection failed: " . $e->getMessage() . "<br><br>Make sure MySQL is running in XAMPP Control Panel.");
 }
 
 $userId = $_SESSION['user_id'];

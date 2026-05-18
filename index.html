@@ -3,152 +3,506 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coding Partner Studio | Next-Gen</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <title>Bin Khamis | Home</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+            background-color: #1a202c;
+        }
+
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            background: url('log/mainlanding.jpg') no-repeat center center/cover;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(22, 34, 42, 0.95) 0%, rgba(22, 34, 42, 0.8) 40%, rgba(22, 34, 42, 0.2) 100%);
+            z-index: 1;
+        }
+
+        header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 2.5rem 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-text {
+            color: white;
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .logo-text span {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 400;
+            margin-bottom: 2px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: #d1d5db;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #00aeef;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 0 6%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4rem;
+        }
+
+        .content-left {
+            flex: 1;
+            max-width: 650px;
+        }
+
+        .badge {
+            background: #00aeef;
+            color: #fff;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 1.8rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .separator {
+            width: 80px;
+            height: 3px;
+            background-color: #e5e7eb;
+            margin-bottom: 1.5rem;
+        }
+
+        p {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            color: #e5e7eb;
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        .content-right {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        .image-card {
+            background: #fff;
+            border-radius: 24px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 600px;
+            height: 600px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 3;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.5s ease;
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .blue-shape {
+            position: absolute;
+            right: -40px;
+            top: 25%;
+            width: 180px;
+            height: 400px;
+            background: #00aeef;
+            border-radius: 24px;
+            z-index: 2;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .white-shape {
+            position: absolute;
+            right: -80px;
+            bottom: -50px;
+            width: 250px;
+            height: 250px;
+            background: #f3f4f6;
+            border-radius: 24px;
+            z-index: 1;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Hover effects for the image and boxes */
+        .content-right:hover .image-card {
+            transform: scale(1.03) translateY(-10px);
+            box-shadow: 0 35px 65px rgba(0, 0, 0, 0.6);
+        }
+
+        .content-right:hover .blue-shape {
+            transform: translate(-15px, -20px);
+        }
+
+        .content-right:hover .white-shape {
+            transform: translate(15px, 20px);
+        }
+
+        /* Chatbot Video Element */
+        .chatbot-wrapper {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            z-index: 1000;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .chatbot-wrapper:hover {
+            transform: scale(1.15);
+        }
+
+        .chatbot-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            right: -6px;
+            bottom: -6px;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, #00aeef, #f3f4f6, #00aeef);
+            animation: spin 3s linear infinite;
+            z-index: -1;
+        }
+
+        .chatbot-wrapper video {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fff;
+            background: #1a202c;
+        }
+
+        /* Chat Interface Styles */
+        .chat-container {
+            position: fixed;
+            bottom: 30px;
+            right: 150px;
+            width: 350px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1001;
+            color: #333;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .chat-container.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chat-header {
+            background: #00aeef;
+            color: #fff;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .chat-header img {
+            height: 20px;
+            filter: brightness(0) invert(1);
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .close-chat {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .chat-messages {
+            height: 350px;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f9fafb;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 85%;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .bot-message {
+            background: #e5e7eb;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #1f2937;
+        }
+
+        .user-message {
+            background: #00aeef;
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+            background: #fff;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .chat-input-area button {
+            background: transparent;
+            color: #00aeef;
+            border: 2px solid #00aeef;
+            padding: 8px 24px;
+            margin-left: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .chat-input-area button:hover {
+            background: #00aeef;
+            color: #fff;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                flex-direction: column;
+                text-align: center;
+                padding-top: 120px;
+                padding-bottom: 60px;
+            }
+            .separator {
+                margin: 0 auto 1.5rem;
+            }
+            .content-left {
+                max-width: 100%;
+            }
+            .content-right {
+                width: 100%;
+                justify-content: center;
+            }
+            .image-card {
+                height: 400px;
+            }
+            .blue-shape, .white-shape {
+                display: none;
+            }
+            h1 {
+                font-size: 2.5rem;
+            }
+            .nav-links {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                left: 20px;
+                bottom: 150px;
+                width: calc(100% - 40px);
+            }
+        }
+    </style>
 </head>
 <body>
-
-    <!-- Animated Background Elements -->
-    <div class="bg-shape bg-shape-1"></div>
-    <div class="bg-shape bg-shape-2"></div>
-    <div class="bg-shape bg-shape-3"></div>
-
-    <header class="glass-header">
-        <div class="container header-container">
-            <nav class="main-nav">
-                <ul>
-                    <li><a href="#home" class="nav-link">Home</a></li>
-                    <li><a href="#features" class="nav-link">Features</a></li>
-                    <li><a href="#projects" class="nav-link">Projects</a></li>
-                    <li><a href="#contact" class="nav-link pulse-button">Start Now</a></li>
+    <div class="hero">
+        <header>
+            <div class="logo">
+                <img src="log/logo-website.png" alt="Bin Khamis Logo" style="height: 60px;">
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="#">Home</a></li>
+                    <li><a href="#">Branches</a></li>
+                    <li><a href="#">Team</a></li>
+                    <li><a href="#">Store</a></li>
+                    <li><a href="login.html">Login</a></li>
                 </ul>
             </nav>
-            
-            <!-- Logo on the Right Side -->
-            <div class="logo-wrapper right-aligned">
-                <div class="brand-text">
-                    <h1>Coding Partner</h1>
-                    <span>// STUDIO_V2.0</span>
-                </div>
-                <div class="logo-glow-container">
-                    <img src="log/bin.png" alt="Logo" class="animated-logo">
+        </header>
+
+        <div class="container">
+            <div class="content-left">
+                <div class="badge">OURBUSINESS</div>
+                <h1>Warehouse For Bulk Buying In Kingdom Of Saudi Arabia</h1>
+                <div class="separator"></div>
+                <p>Bin Khamis International Trading Company is one of the largest wholesale distributors of Foodstuffs, chocolates, and Cosmetics in Saudi Arabia. We take much pride in bringing you various varieties of chocolates and all kinds of foodstuffs in most affordable rate.</p>
+            </div>
+            <div class="content-right">
+                <div class="blue-shape"></div>
+                <div class="white-shape"></div>
+                <div class="image-card">
+                    <img src="log/mainlanding.jpg" alt="Bin Khamis Warehouse Facility">
                 </div>
             </div>
         </div>
-    </header>
+    </div>
 
-    <main>
-        <section id="home" class="hero">
-            <div class="hero-content fade-in-up">
-                <div class="badge">✨Binkhamis</div>
-                <h2 class="glitch-text" data-text="Binko is Here to help you">Binko is Here to help you</h2>
-                <p>Streamline your IT asset tracking with our comprehensive inventory management system, ensuring complete visibility and control over your hardware and software lifecycles.</p>
-                <div class="action-group">
-                    <button class="btn btn-primary glow-effect" onclick="window.location.href='login.html'">Login</button>
-                    <button class="btn btn-primary glow-effect" onclick="window.location.href='signup.html'">Sign Up</button>
-                    <button class="btn btn-primary glow-effect" onclick="window.location.href='forgot_password.html'">Forgot Password</button>
-                    <div class="mini-binko-container">
-                        <div class="mini-binko-speech">Hi! 👋</div>
-                        <video class="mini-binko-character" autoplay loop muted playsinline>
-                            <source src="videos/binkonew.MP4" type="video/mp4">
-                        </video>
-                    </div>
-                </div>
-            </div>
-            <div class="hero-visual">
-                <div class="floating-element el-1">
-                    <div class="code-block">
-                        <span class="keyword">const</span> <span class="variable">future</span> = <span class="string">"Now"</span>;
-                    </div>
-                </div>
-                <div class="floating-element el-2">
-                    <div class="stat-circle">
-                        <span>99%</span>
-                        <small>Efficiency</small>
-                    </div>
-                </div>
-                <div class="floating-element el-3">
-                    <div class="pulse-ring"></div>
-                </div>
-            </div>
-        </section>
+    <!-- Chatbot Video Wrapper -->
+    <div class="chatbot-wrapper" title="Chat with us" onclick="toggleChat()">
+        <video autoplay loop muted playsinline>
+            <source src="videos/binkonew.MP4" type="video/mp4">
+        </video>
+    </div>
 
-        <section id="features" class="features-section container">
-            <div class="section-title fade-in-up">
-                <h3>Extreme Detailing</h3>
-                <p>Built with precision, animated with purpose.</p>
+    <!-- Chat Interface -->
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <div>
+                <img src="log/logo-website.png" alt="Logo">
+                Binko - Technical Support
             </div>
-            
-            <div class="grid-cards">
-                <div class="feature-card tilt-card">
-                    <div class="card-icon">🚀</div>
-                    <h4>Lightning Fast</h4>
-                    <p>Optimized assets and modern architecture ensure sub-second load times.</p>
-                    <div class="card-glow"></div>
-                </div>
-                <div class="feature-card tilt-card">
-                    <div class="card-icon">🎨</div>
-                    <h4>Rich Aesthetics</h4>
-                    <p>Glassmorphism, fluid gradients, and physics-based animations.</p>
-                    <div class="card-glow"></div>
-                </div>
-                <div class="feature-card tilt-card">
-                    <div class="card-icon">🛡️</div>
-                    <h4>Robust Code</h4>
-                    <p>Clean, maintainable, and highly secure infrastructure.</p>
-                    <div class="card-glow"></div>
-                </div>
+            <button class="close-chat" onclick="toggleChat(event)">&times;</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot-message">
+                Hello! I am <b>Binko</b>, your dedicated technical support assistant. I am fully trained on the <b>Binko-ticketing</b> system data. Are you looking for support as a <b>Normal User</b> or an <b>Administrator</b>?
             </div>
-        </section>
-    </main>
-
-    <!-- Video Character Section -->
-    <section class="video-character-section">
-        <div class="video-container">
-            <div class="video-wrapper">
-                <div class="video-glow"></div>
-                <video id="binkoVideo" autoplay loop muted playsinline class="character-video">
-                    <source src="videos/binkonew.MP4" type="video/mp4">
-                    Your browser does not support the video tag.
-                </video>
-                <div class="video-overlay">
-                    <div class="video-badge">✨ Meet Binko</div>
-                    <p class="video-tagline">Your AI-Powered Coding Companion</p>
-                </div>
+            <div class="message bot-message">
+                <b>💡 Technical Support Tips:</b><br><br>
+                • <b>User Support:</b> Ticket creation, bug reporting, account recovery, or general system usage.<br><br>
+                • <b>Admin Support:</b> System configuration, user management, ticket assignment, or server logs.
             </div>
         </div>
-    </section>
-
-    <footer class="glass-footer">
-        <div class="container footer-content">
-            <p>&copy; 2026 Coding Partner Studio. All systems operational.</p>
-            <div class="status-indicator">
-                <span class="status-dot"></span> System Online
-            </div>
+        <div class="chat-input-area">
+            <input type="text" placeholder="Type your message..." id="chatInput">
+            <button onclick="sendMessage()">Send</button>
         </div>
-    </footer>
+    </div>
 
-    <!-- Interactive script for 3D card tilt effect -->
     <script>
-        document.querySelectorAll('.tilt-card').forEach(card => {
-            card.addEventListener('mousemove', e => {
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
+        function toggleChat(e) {
+            if (e) e.stopPropagation();
+            const chat = document.getElementById('chatContainer');
+            if (chat.classList.contains('active')) {
+                chat.classList.remove('active');
+                setTimeout(() => chat.style.display = 'none', 300);
+            } else {
+                chat.style.display = 'flex';
+                setTimeout(() => chat.classList.add('active'), 10);
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (msg) {
+                const messagesDiv = document.getElementById('chatMessages');
+                messagesDiv.innerHTML += `<div class="message user-message">${msg}</div>`;
+                input.value = '';
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
                 
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-                
-                const rotateX = ((y - centerY) / centerY) * -10;
-                const rotateY = ((x - centerX) / centerX) * 10;
-                
-                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
-            });
-            
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
-            });
+                setTimeout(() => {
+                    messagesDiv.innerHTML += `<div class="message bot-message">Searching Binko-ticketing database... I've logged your technical request regarding "${msg}". Our team will review this shortly.</div>`;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                }, 1000);
+            }
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessage();
         });
     </script>
 </body>
